@@ -297,7 +297,6 @@ p_sa <- ggplot(median_curves_t, aes(t, sc_med)) +
           colour = "steelblue4",  alpha = 0.1 , lty=2, lwd=0.8)+
   geom_line(aes(lty = method)) +
   geom_hline(data = coverage_t, aes(yintercept = sc_med), linetype = 2) +
-  geom_hline(yintercept = 0.8, linetype = 3) +
   geom_text(data = coverage_t,
             aes(x = -Inf, y = sc_med, label = sprintf("%.2f", sc_med)),
             hjust = -0.2, vjust = -0.5, size = 3,
@@ -422,7 +421,6 @@ p_ssa <- ggplot(median_curves_s, aes(t, sc_med)) +
             colour = "steelblue4",  alpha = 0.1 , lty=2, lwd=0.8)+
   geom_line() +
   geom_hline(data = coverage_s, aes(yintercept = sc_med), linetype = 2) +
-  geom_hline(yintercept = 0.8, linetype = 3) +
   geom_text(data = coverage_s,
             aes(x = -Inf, y = sc_med, label = sprintf("%.2f", sc_med)),
             hjust = -0.2, vjust = -0.5, size = 3,
