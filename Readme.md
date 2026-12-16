@@ -72,15 +72,16 @@ guidelines and not universal advice.
     - Dissimilarity is reported as 1 − local similarity (Sørensen-type
       overlap) at q = 0 (Figure 2C).
     - This gives us a very rough estimate of whether temporal or spatial
-      replication should be favoured when designing a survey.
+      replication should be favoured when designing a survey (temporal
+      replication detects slightly more species on average across all
+      sites in all habitats)
 5.  **Community composition.** Number of OTUs per order and habitat,
     showing the top 10 hexapod orders and top 4 other arthropod orders
     (Figure 3).
 
 ## Dependencies
 
-R (≥ 4.3, because the scripts use the native pipe placeholder `_[ ]`),
-with the packages:
+R (≥ 4.3), & the following packages:
 
 - **Data handling:** `tidyverse`, `data.table`, `janitor`, `lubridate`
 - **Diversity:** `vegan`, `betapart`, `iNEXT`, `hillR`
