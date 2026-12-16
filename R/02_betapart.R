@@ -229,7 +229,7 @@ dist_sum_cs <- temp_D |>
              paste(sample_2, sample_1) %in% paste(consec$a, consec$b),
              trap_habitat %in% c("Cropland" , "Forest", "Grassland"))
 
-# Plot
+# Plot - not used in final report
 p_cs <- dist_sum_cs |> 
           ggplot( aes(placing_date.y , turnover))+
             geom_point(colour = "steelblue4" , size = 1.5 , alpha = 0.8)+
@@ -243,57 +243,65 @@ p_cs <- dist_sum_cs |>
 # Species accumulation curves ---------------------------------------------
 
 # Get  OTUS in list of habitat by trap 
-hab_list <- OTU_DT_se |>
-            left_join(trap_meta , by = "trap_id") |> 
+hab_list_t <- OTU_DT_se |>
+            left_join(trap_meta , by = "trap_id" , relationship = "many-to-many") |> 
             filter(trap_habitat %in% c("Forest" , "Grassland" , "Cropland")) |> 
             as.data.table() |> 
             split(by = c("trap_habitat" , "trap_id")) 
 
 
 # remove single sample sites
-hab_list  <- Filter(\(x) uniqueN(x$sample_id_ngi) >= 2, hab_list)
+hab_list_t  <- Filter(\(x) uniqueN(x$sample_id_ngi) >= 2, hab_list)
 
 # Matrices of clusters by sample
-sTab_full <- lapply(hab_list , function(x)
+sTab_full_t <- lapply(hab_list_t , function(x)
               { dcast(x , cluster ~ sample_id_ngi, value.var = "pres", fill = 0) |> 
                 as.matrix(rownames = "cluster") })
 
 # Incidence frequencies
-hab_incfr <- map(sTab_full, as.incfreq)
+hab_incfr_t <- map(sTab_full_t, as.incfreq)
 
 # Divide by habitat
-forest_list <- hab_incfr[grep("Forest",names(hab_incfr))]
-grass_list  <- hab_incfr[grep("Grassland",names(hab_incfr))]
-crop_list   <- hab_incfr[grep("Cropland",names(hab_incfr))]
+forest_list_t <- hab_incfr_t[grep("Forest",names(hab_incfr_t))]
+grass_list_t  <- hab_incfr_t[grep("Grassland",names(hab_incfr_t))]
+crop_list_t   <- hab_incfr_t[grep("Cropland",names(hab_incfr_t))]
 
 # speccaccum curves
-specc_curve_fr <- iNEXT(forest_list, datatype = "incidence_freq")
-specc_curve_gr <- iNEXT(grass_list, datatype = "incidence_freq")
-specc_curve_cr <- iNEXT(crop_list, datatype = "incidence_freq")
+specc_curve_fr_t <- iNEXT(forest_list_t, datatype = "incidence_freq")
+specc_curve_gr_t <- iNEXT(grass_list_t, datatype = "incidence_freq")
+specc_curve_cr_t <- iNEXT(crop_list_t, datatype = "incidence_freq")
 
 # check individual habitats
-plot(specc_curve_cr)
-plot(specc_curve_gr)
-plot(specc_curve_fr)
+# plot(specc_curve_cr)
+# plot(specc_curve_gr)
+# plot(specc_curve_fr)
 
 # all curves in list 
-curve_list <- list(Forest = specc_curve_fr , 
-                   Grassland = specc_curve_gr, 
-                   Cropland = specc_curve_cr)
+curve_list_t <- list(Forest = specc_curve_fr_t , 
+                   Grassland = specc_curve_gr_t, 
+                   Cropland = specc_curve_cr_t)
 
 # Create site-level curves for each habitat & calculate median
-median_curves     <- map(curve_list , get_med_curve) |> bind_rows(.id = "trap_habitat")
-raw_curves        <- lapply(1:3 ,\(x)curve_list[[x]]$iNextEst$size_based)
-names(raw_curves) <- names(curve_list)
-raw_curves        <- bind_rows(raw_curves , .id = "trap_habitat")
+median_curves_t     <- map(curve_list_t , get_med_curve) |> bind_rows(.id = "trap_habitat")
+raw_curves_t        <- lapply(1:3 ,\(x)curve_list_t[[x]]$iNextEst$size_based)
+names(raw_curves_t) <- names(curve_list_t)
+raw_curves_t        <- bind_rows(raw_curves_t , .id = "trap_habitat")
 
-p_sa <- ggplot(median_curves, aes(t, sc_med)) +
+coverage_t<- filter(median_curves_t , t==12)
+
+# Temporal SA curve
+p_sa <- ggplot(median_curves_t, aes(t, sc_med)) +
   geom_ribbon(aes(ymin = sc_lo, ymax = sc_hi), alpha = 0.3) +
-  geom_line(data = raw_curves , 
+  geom_line(data = raw_curves_t , 
           aes(t , SC , group = Assemblage) , 
           colour = "steelblue4",  alpha = 0.1 , lty=2, lwd=0.8)+
   geom_line(aes(lty = method)) +
-  geom_hline(yintercept = 0.8, linetype = 2) +
+  geom_hline(data = coverage_t, aes(yintercept = sc_med), linetype = 2) +
+  geom_hline(yintercept = 0.8, linetype = 3) +
+  geom_text(data = coverage_t,
+            aes(x = -Inf, y = sc_med, label = sprintf("%.2f", sc_med)),
+            hjust = -0.2, vjust = -0.5, size = 3,
+            inherit.aes = FALSE) +
   theme_linedraw()+
   facet_wrap(~trap_habitat)+
   labs(x = "Number of samples", y = "Sample coverage")+
@@ -371,48 +379,54 @@ site_list <-  OTU_DT_se |>
 site_list  <- Filter(\(x) uniqueN(x$trap_id) >= 2, site_list)
 
 # Matrices of clusters by sample
-sTab_full <- lapply(site_list , function(x){ 
+sTab_full_s <- lapply(site_list , function(x){ 
                   dcast(x , cluster ~ trap_id, value.var = "pres", fill = 0) |> 
               as.matrix(rownames = "cluster") })
 
 # Incidence frequencies
-hab_incfr <- map(sTab_full, as.incfreq)
+hab_incfr_s <- map(sTab_full_s, as.incfreq)
 
 # Divide by habitat
-forest_list <- hab_incfr[grep("Forest",names(hab_incfr))]
-grass_list  <- hab_incfr[grep("Grassland",names(hab_incfr))]
-crop_list   <- hab_incfr[grep("Cropland",names(hab_incfr))]
+forest_list_s <- hab_incfr_s[grep("Forest",names(hab_incfr_s))]
+grass_list_s  <- hab_incfr_s[grep("Grassland",names(hab_incfr_s))]
+crop_list_s   <- hab_incfr_s[grep("Cropland",names(hab_incfr_s))]
 
 # speccaccum curves
-specc_curve_fr <- iNEXT(forest_list, datatype = "incidence_freq")
-specc_curve_gr <- iNEXT(grass_list, datatype = "incidence_freq")
-specc_curve_cr <- iNEXT(crop_list, datatype = "incidence_freq")
+specc_curve_fr_s <- iNEXT(forest_list_s, datatype = "incidence_freq")
+specc_curve_gr_s <- iNEXT(grass_list_s, datatype = "incidence_freq")
+specc_curve_cr_s <- iNEXT(crop_list_s, datatype = "incidence_freq")
 
 # check individual habitats
-plot(specc_curve_cr)
-plot(specc_curve_gr)
-plot(specc_curve_fr)
+# plot(specc_curve_cr)
+# plot(specc_curve_gr)
+# plot(specc_curve_fr)
 
 # all curves in list 
-curve_list <- list(Forest = specc_curve_fr , 
-                   Grassland = specc_curve_gr, 
-                   Cropland = specc_curve_cr)
+curve_list_s <- list(Forest = specc_curve_fr_s , 
+                   Grassland = specc_curve_gr_s, 
+                   Cropland = specc_curve_cr_s)
 
 # Create site-level curves for each habitat & calculate median
-median_curves     <- map(curve_list , get_med_curve) |> bind_rows(.id = "trap_habitat")
-raw_curves        <- lapply(1:3 ,\(x)curve_list[[x]]$iNextEst$size_based)
-names(raw_curves) <- names(curve_list)
-raw_curves        <- bind_rows(raw_curves , .id = "trap_habitat")
+median_curves_s     <- map(curve_list_s , get_med_curve) |> bind_rows(.id = "trap_habitat")
+raw_curves_s        <- lapply(1:3 ,\(x)curve_list_s[[x]]$iNextEst$size_based)
+names(raw_curves_s) <- names(curve_list_s)
+raw_curves_s        <- bind_rows(raw_curves_s , .id = "trap_habitat")
 
-p_ssa <- ggplot(median_curves, aes(t, sc_med)) +
+coverage_s<- filter(median_curves_s ,t %in% c(2,3))
+
+
+p_ssa <- ggplot(median_curves_s, aes(t, sc_med)) +
   geom_ribbon(aes(ymin = sc_lo, ymax = sc_hi), alpha = 0.3) +
-  geom_line(data = raw_curves , 
+  geom_line(data = raw_curves_s , 
             aes(t , SC , group = Assemblage) , 
             colour = "steelblue4",  alpha = 0.1 , lty=2, lwd=0.8)+
   geom_line() +
-  geom_hline(yintercept = 0.8, linetype = 2) +
-  geom_hline(yintercept = 0.9, linetype = 3) +
-  
+  geom_hline(data = coverage_s, aes(yintercept = sc_med), linetype = 2) +
+  geom_hline(yintercept = 0.8, linetype = 3) +
+  geom_text(data = coverage_s,
+            aes(x = -Inf, y = sc_med, label = sprintf("%.2f", sc_med)),
+            hjust = -0.2, vjust = -0.5, size = 3,
+            inherit.aes = FALSE) +
   theme_linedraw()+
   facet_wrap(~trap_habitat , scales = "free_x")+
   labs(x = "Number of traps", y = "Sample coverage")+
